@@ -3,9 +3,8 @@ import { useConnect, useActiveAccount } from 'thirdweb/react';
 import { inAppWallet, preAuthenticate } from 'thirdweb/wallets/in-app';
 import { Mail, AlertCircle, CheckCircle, Loader2, Copy, ArrowLeft, Moon, Sun } from 'lucide-react';
 import { client } from '../lib/thirdwebClient';
-import { web3Service } from '../lib/web3';
+import { web3Service, celoMainnet } from '../lib/web3';
 import { supabase } from '../lib/supabase';
-import { useWalletFunding } from '../hooks/useWalletFunding';
 
 interface WalletConnectProps {
   onConnected: (address: string, username: string) => void;
@@ -27,7 +26,6 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
   const [error, setError] = useState<string>('');
   const [step, setStep] = useState<'email' | 'verify' | 'register'>('email');
   const [copied, setCopied] = useState(false);
-  const fundingStatus = useWalletFunding();
 
   useEffect(() => {
     if (activeAccount) {
@@ -71,7 +69,6 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
     }
   };
 
-
   const handleSendOTP = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !email.includes('@')) {
@@ -107,8 +104,14 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
     setIsVerifying(true);
 
     try {
-      const wallet = inAppWallet();
-      const account = await connect(async () => {
+      const wallet = inAppWallet({
+        smartAccount: {
+          chain: celoMainnet,
+          sponsorGas: true,
+        },
+      });
+
+      await connect(async () => {
         await wallet.connect({
           client,
           strategy: 'email',
@@ -232,7 +235,6 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
                 </>
               )}
             </button>
-
           </form>
         ) : step === 'verify' ? (
           <form onSubmit={handleVerifyOTP} className="space-y-4">
@@ -312,32 +314,17 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
               </div>
             </div>
 
-            <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm">
-              <div className="flex items-start gap-2 text-blue-800">
-                <AlertCircle className="w-5 h-5 flex-shrink-0 mt-0.5" />
+            <div className="bg-emerald-50/80 border border-emerald-200 rounded-xl p-4 text-sm">
+              <div className="flex items-start gap-2 text-emerald-800">
+                <CheckCircle className="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-600" />
                 <div className="flex-1">
-                  <p className="text-blue-700 font-medium">
-                    {fundingStatus.isFunding ? 'جارٍ شحن محفظتك تلقائياً...' :
-                      fundingStatus.isFunded ? 'تم شحن محفظتك بنجاح!' :
-                        'سيتم شحن محفظتك من خلالنا أو يمكنك إرسال عملة ETH على عنوان محفظتك بشكل مباشر'}
+                  <p className="text-emerald-700 font-medium">
+                    المحفظة جاهزة على شبكة Celo Mainnet
                   </p>
-                  {fundingStatus.transactionHash && (
-                    <p className="mt-1 text-xs opacity-75 break-all">
-                      Transaction: {fundingStatus.transactionHash}
-                    </p>
-                  )}
-                  {fundingStatus.error && (
-                    <p className="mt-2 text-red-600 font-bold">
-                      خطأ في الشحن: {fundingStatus.error}
-                    </p>
-                  )}
+                  <p className="mt-1 text-xs text-emerald-600">
+                    المعاملات مدعومة ومجانية (Gasless) — يمكنك التسجيل والبدء في القراءة مباشرة
+                  </p>
                 </div>
-                {(fundingStatus.isFunding || fundingStatus.isChecking) && (
-                  <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
-                )}
-                {fundingStatus.isFunded && (
-                  <CheckCircle className="w-5 h-5 text-emerald-600" />
-                )}
               </div>
             </div>
 
@@ -358,7 +345,7 @@ export default function WalletConnect({ onConnected, onBack, darkMode, onToggleD
 
             <button
               type="submit"
-              disabled={isRegistering || !username.trim() || fundingStatus.isFunding || fundingStatus.isChecking}
+              disabled={isRegistering || !username.trim()}
               className="w-full bg-gradient-to-r from-amber-600 to-orange-600 text-white py-4 px-6 rounded-xl font-semibold hover:from-amber-700 hover:to-orange-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3 shadow-lg"
             >
               {isRegistering ? (

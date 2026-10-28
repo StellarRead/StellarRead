@@ -13,26 +13,28 @@ const client = createThirdwebClient({
   clientId: THIRDWEB_CLIENT_ID,
 });
 
-export const baseMainnet = defineChain({
-  id: 8453,
-  name: 'Base Mainnet',
+export const celoMainnet = defineChain({
+  id: 42220,
+  name: 'Celo Mainnet',
   nativeCurrency: {
-    name: 'Ethereum',
-    symbol: 'ETH',
+    name: 'CELO',
+    symbol: 'CELO',
     decimals: 18,
   },
   rpcUrls: {
     default: {
-      http: ['https://mainnet.base.org'],
+      http: ['https://forno.celo.org'],
     },
   },
   blockExplorers: {
     default: {
-      name: 'BaseScan',
-      url: 'https://basescan.org',
+      name: 'Celo Explorer',
+      url: 'https://explorer.celo.org',
     },
   },
 });
+
+export const baseMainnet = celoMainnet; // backwards compatibility
 
 export class Web3Service {
   public account: any = null;
@@ -57,15 +59,14 @@ export class Web3Service {
       const result = await getWalletBalance({
         address: this.account.address,
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
       });
 
-      const balanceInEth = parseFloat(result.displayValue);
-      const minimumRequired = 0.00005;
+      const balanceInCelo = parseFloat(result.displayValue);
 
       return {
         balance: result.displayValue,
-        hasEnoughForGas: balanceInEth >= minimumRequired,
+        hasEnoughForGas: balanceInCelo > 0,
       };
     } catch (error) {
       console.error('Failed to check balance:', error);
@@ -75,18 +76,13 @@ export class Web3Service {
 
   async registerUser(username: string): Promise<void> {
     if (!this.account || !CONTRACT_ADDRESS) {
-      throw new Error('Wallet not connected or contract not configured');
-    }
-
-    const balanceCheck = await this.checkBalance();
-    if (!balanceCheck.hasEnoughForGas) {
-      throw new Error(`لا يوجد رسوم غاز من عملة ETH كافية لديك بمحفظتك. لديك ${balanceCheck.balance} ETH وتحتاج على الأقل 0.00005 ETH. برجاء شحن محفظتك`);
+      throw new Error('المحفظة غير متصلة أو العقد الذكي غير مهيأ');
     }
 
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
@@ -106,12 +102,12 @@ export class Web3Service {
     } catch (error: any) {
       console.error('Registration error:', error);
       if (error.message && error.message.includes('User already registered')) {
-        throw new Error('This wallet is already registered');
+        throw new Error('هذه المحفظة مسجلة بالفعل');
       }
       if (error.code === 4001 || error.code === 'ACTION_REJECTED') {
-        throw new Error('Transaction rejected by user');
+        throw new Error('تم إلغاء المعاملة من قبل المستخدم');
       }
-      throw new Error(`Failed to register user: ${error.message || 'Unknown error'}`);
+      throw new Error(`فشل تسجيل المستخدم: ${error.message || 'خطأ غير معروف'}`);
     }
   }
 
@@ -121,7 +117,7 @@ export class Web3Service {
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
@@ -150,7 +146,7 @@ export class Web3Service {
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
@@ -185,20 +181,13 @@ export class Web3Service {
 
     if (!this.account || !CONTRACT_ADDRESS) {
       console.error('❌ Cannot record pages - wallet not connected or contract not configured');
-      console.error('Account exists?', !!this.account);
-      console.error('Contract configured?', !!CONTRACT_ADDRESS);
-      throw new Error('Wallet not connected or contract not configured');
-    }
-
-    const balanceCheck = await this.checkBalance();
-    if (!balanceCheck.hasEnoughForGas) {
-      throw new Error(`لا يوجد رسوم غاز من عملة ETH كافية لديك بمحفظتك. لديك ${balanceCheck.balance} ETH وتحتاج على الأقل 0.00005 ETH. برجاء شحن محفظتك`);
+      throw new Error('المحفظة غير متصلة أو العقد الذكي غير مهيأ');
     }
 
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
@@ -216,24 +205,19 @@ export class Web3Service {
 
       console.log('Pages recorded:', result.transactionHash);
     } catch (error: any) {
-      throw new Error(`Failed to record pages: ${error.message || 'Unknown error'}`);
+      throw new Error(`فشل تسجيل الصفحات: ${error.message || 'خطأ غير معروف'}`);
     }
   }
 
   async recordQuizPassed(): Promise<void> {
     if (!this.account || !CONTRACT_ADDRESS) {
-      throw new Error('Wallet not connected or contract not configured');
-    }
-
-    const balanceCheck = await this.checkBalance();
-    if (!balanceCheck.hasEnoughForGas) {
-      throw new Error(`لا يوجد رسوم غاز من عملة ETH كافية لديك بمحفظتك. لديك ${balanceCheck.balance} ETH وتحتاج على الأقل 0.00005 ETH. برجاء شحن محفظتك`);
+      throw new Error('المحفظة غير متصلة أو العقد الذكي غير مهيأ');
     }
 
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
@@ -251,7 +235,7 @@ export class Web3Service {
 
       console.log('Quiz recorded:', result.transactionHash);
     } catch (error: any) {
-      throw new Error(`Failed to record quiz: ${error.message || 'Unknown error'}`);
+      throw new Error(`فشل تسجيل الاختبار: ${error.message || 'خطأ غير معروف'}`);
     }
   }
 
@@ -267,7 +251,7 @@ export class Web3Service {
     try {
       const contract = getContract({
         client,
-        chain: baseMainnet,
+        chain: celoMainnet,
         address: CONTRACT_ADDRESS,
         abi: CONTRACT_ABI,
       });
